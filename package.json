@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "render": "node scripts/render.mjs"
+    "render": "node scripts/render.mjs",
+    "publicar": "node scripts/publicar.mjs",
+    "test": "node --test"
   },
   "dependencies": {
     "js-yaml": "^4.1.0",
