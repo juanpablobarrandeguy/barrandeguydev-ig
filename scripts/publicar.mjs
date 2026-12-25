@@ -26,10 +26,13 @@ export function leerPosts(raiz = RAIZ) {
     });
 }
 
+// Sin cantidad, sale todo lo que comparte la fecha más vieja pendiente (el 5/1 son tres; después, uno por semana).
 export function elegir(posts, publicados, hoy, cantidad) {
   const hechos = new Set(publicados.map((p) => p.id));
   const pendientes = posts.filter((p) => !hechos.has(p.id));
-  return { pendientes, tanda: pendientes.filter((p) => p.fecha <= hoy).slice(0, cantidad) };
+  const vencidos = pendientes.filter((p) => p.fecha <= hoy);
+  const tanda = cantidad ? vencidos.slice(0, cantidad) : vencidos.filter((p) => p.fecha === vencidos[0].fecha).slice(0, 5);
+  return { pendientes, tanda };
 }
 
 // Los tokens "EAA..." van contra graph.facebook.com; los "IG..." contra graph.instagram.com.
@@ -63,10 +66,17 @@ export async function publicarUno(api, post, { imagen, pausa = espera }) {
   return id;
 }
 
+// Comprueba la cuenta y el permiso de publicar, sin publicar nada.
+export async function comprobar(api) {
+  const { username } = await api('GET', '{yo}', { fields: 'username' });
+  await api('GET', '{yo}/content_publishing_limit');
+  return username;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const deVerdad = args.includes('--publicar');
-  const cantidad = Math.min(5, Math.max(1, Number(args.find((a) => a.startsWith('--cantidad='))?.split('=')[1]) || 1));
+  const cantidad = process.env.GITHUB_EVENT_NAME === 'schedule' ? 0 : Math.min(5, Math.max(1, Number(args.find((a) => a.startsWith('--cantidad='))?.split('=')[1]) || 1));
   const archivo = join(RAIZ, 'state/published.json');
   const publicados = JSON.parse(readFileSync(archivo, 'utf8'));
   const hoy = hoyEnBuenosAires();
@@ -80,6 +90,9 @@ async function main() {
 
   if (!deVerdad) {
     for (const p of tanda) console.log(`\n[PRUEBA] ${p.id}\n${p.caption}`);
+    const { IG_TOKEN: token, IG_USER_ID: userId } = process.env;
+    if (token && userId) console.log(`\nToken en orden: puede publicar en @${await comprobar(cliente({ token, userId }))}`);
+    else console.log('\nTodavía no están cargados IG_TOKEN e IG_USER_ID.');
   } else if (tanda.length) {
     const { IG_TOKEN: token, IG_USER_ID: userId } = process.env;
     if (!token || !userId) throw new Error('Faltan IG_TOKEN o IG_USER_ID en los secrets del repo');

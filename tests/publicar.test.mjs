@@ -18,6 +18,14 @@ test('no publica antes de la fecha ni repite', () => {
   assert.deepEqual(elegir(cola, [], '2027-01-12', 1).tanda.map((p) => p.id), ['2027-01-05a']);
   assert.deepEqual(elegir(cola, [{ id: '2027-01-05a' }], '2027-01-12', 5).tanda.map((p) => p.id), ['2027-01-12']);
 });
+test('en la corrida semanal salen juntos los de una misma fecha', () => {
+  const p = (id) => ({ id, fecha: id.slice(0, 10) });
+  const cola = [p('2027-01-05a'), p('2027-01-05b'), p('2027-01-05c'), p('2027-01-12')];
+  assert.equal(elegir(cola, [], '2027-01-05', 0).tanda.length, 3);
+  assert.equal(elegir(cola, [], '2027-01-12', 0).tanda.length, 3);
+  assert.deepEqual(elegir(cola, cola.slice(0, 3), '2027-01-12', 0).tanda.map((x) => x.id), ['2027-01-12']);
+  assert.equal(elegir(cola, [], '2027-01-04', 0).tanda.length, 0);
+});
 test('la fecha se calcula en hora de Buenos Aires', () => {
   assert.equal(hoyEnBuenosAires(new Date('2027-01-06T02:00:00Z')), '2027-01-05');
 });
